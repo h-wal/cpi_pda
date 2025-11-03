@@ -1,4 +1,4 @@
-import { Keypair, Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
+import { Keypair, Connection, LAMPORTS_PER_SOL, Transaction, SystemProgram, sendAndConfirmTransaction } from "@solana/web3.js";
 
 const payer = new Keypair;
 const dataAccount = new Keypair;
@@ -13,4 +13,24 @@ const airDropSignature = await connection.requestAirdrop(
 await connection.confirmTransaction(airDropSignature);
 
 const balance = await connection.getBalance(payer.publicKey)
-console.log(balance)
+
+const space = 8;
+const rentLamports = await connection.getMinimumBalanceForRentExemption(space);
+
+const createAccountTransaction = new Transaction().add(
+    SystemProgram.createAccount({
+        fromPubkey: payer.publicKey,
+        newAccountPubkey: dataAccount.publicKey,
+        lamports: rentLamports,
+        space,
+        programId: SystemProgram.programId
+    })
+);
+
+const createAccountSignature = await sendAndConfirmTransaction(
+    connection,
+    createAccountTransaction,
+    [payer, dataAccount]
+);
+
+console.log(createAccountSignature)
